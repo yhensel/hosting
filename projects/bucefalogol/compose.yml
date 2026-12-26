@@ -1,0 +1,53 @@
+services:
+  backend:
+    extends:
+      file: ../../../bucefalogol/compose.production.yml
+      service: backend
+    build:
+      context: ../../../bucefalogol
+    networks:
+      - private
+
+  nginx:
+    extends:
+      file: ../../../bucefalogol/compose.production.yml
+      service: nginx
+    build:
+      context: ../../../bucefalogol
+    networks:
+      - private
+
+  db:
+    extends:
+      file: ../../../bucefalogol/compose.production.yml
+      service: db
+    ports: !reset []
+    networks:
+      - private
+
+  frontend:
+    build:
+      context: ../../../bucefalogol
+      dockerfile: docker/production/hosting-frontend.Dockerfile
+    image: bucefalogol-frontend:hosting
+    expose:
+      - "80"
+    networks:
+      ingress:
+        aliases:
+          - hosting-${PROJECT_ID:?Set PROJECT_ID in the project .env file}
+      private: {}
+    depends_on:
+      - nginx
+    restart: unless-stopped
+
+networks:
+  ingress:
+    name: hosting_ingress
+    external: true
+  egress:
+  private:
+    internal: true
+
+volumes:
+  postgres_data:

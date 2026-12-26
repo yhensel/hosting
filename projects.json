@@ -1,0 +1,24 @@
+{
+  "projects": [
+    {
+      "id": "bucefalogol",
+      "type": "full-app",
+      "hostname": "bucefalogol.example.test",
+      "directory": "projects/bucefalogol",
+      "compose_file": "compose.yml",
+      "validation_env_file": ".env.example",
+      "entry_service": "frontend",
+      "entry_port": 80
+    },
+    {
+      "id": "glorious-magra",
+      "type": "full-app",
+      "hostname": "gloriusmagra.yhensel.com",
+      "directory": "projects/glorious-magra",
+      "compose_file": "compose.yml",
+      "validation_env_file": ".env.example",
+      "entry_service": "frontend",
+      "entry_port": 80
+    }
+  ]
+}

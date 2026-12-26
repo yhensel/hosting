@@ -1,0 +1,81 @@
+services:
+  backend:
+    build:
+      context: ${GLORIOUS_MAGRA_SOURCE:?Set GLORIOUS_MAGRA_SOURCE in the project .env file}
+      dockerfile: docker/production/Dockerfile
+    image: glorious-magra-api:production
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in the project .env file}
+      DEFAULT_URI: https://${APP_DOMAIN:?Set APP_DOMAIN in the project .env file}
+      DATABASE_URL: postgresql://glorious_magra:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}@db:5432/glorious_magra?serverVersion=16&charset=utf8
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:?Set CORS_ALLOW_ORIGIN in the project .env file}
+      JWT_SECRET_KEY: /run/secrets/jwt_private.pem
+      JWT_PUBLIC_KEY: /run/secrets/jwt_public.pem
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Set JWT_PASSPHRASE in the project .env file}
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      PORT: "8080"
+    volumes:
+      - type: bind
+        source: ${JWT_PRIVATE_KEY_FILE:?Set JWT_PRIVATE_KEY_FILE in the project .env file}
+        target: /run/secrets/jwt_private.pem
+        read_only: true
+      - type: bind
+        source: ${JWT_PUBLIC_KEY_FILE:?Set JWT_PUBLIC_KEY_FILE in the project .env file}
+        target: /run/secrets/jwt_public.pem
+        read_only: true
+    expose:
+      - "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - private
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ${GLORIOUS_MAGRA_SOURCE:?Set GLORIOUS_MAGRA_SOURCE in the project .env file}
+      dockerfile: docker/production/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in the project .env file}
+    image: glorious-magra-frontend:production
+    expose:
+      - "80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      ingress:
+        aliases:
+          - hosting-glorious-magra
+      private: {}
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: glorious_magra
+      POSTGRES_USER: glorious_magra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - private
+    restart: unless-stopped
+
+networks:
+  ingress:
+    name: hosting_ingress
+    external: true
+  private:
+    internal: true
+
+volumes:
+  postgres_data:

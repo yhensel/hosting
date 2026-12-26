@@ -1,0 +1,17 @@
+services:
+  web:
+    image: nginx:alpine
+    expose:
+      - "80"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+    networks:
+      ingress:
+        aliases:
+          - hosting-${PROJECT_ID:?Set PROJECT_ID in the project .env file}
+    restart: unless-stopped
+
+networks:
+  ingress:
+    name: hosting_ingress
+    external: true
