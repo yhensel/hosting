@@ -680,6 +680,17 @@ def run_project_compose(project, operation, arguments):
     return 0
 
 
+def project_compose(registry_path, project_id, arguments):
+    project = validated_project(registry_path, project_id)
+    if project is None:
+        return 2
+    try:
+        return subprocess.run(compose_command(project) + arguments, check=False).returncode
+    except OSError as error:
+        print(f"Could not run Compose for project '{project_id}': {error}", file=sys.stderr)
+        return 2
+
+
 def validate_runtime_mounts(project):
     command = compose_command(project) + ["config", "--format", "json"]
     try:
@@ -887,6 +898,10 @@ def make_parser():
         )
         if action == "remove":
             action_parser.add_argument("--delete-data", action="store_true")
+    compose_parser = project_subparsers.add_parser("compose")
+    compose_parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    compose_parser.add_argument("project_id")
+    compose_parser.add_argument("compose_args", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -900,6 +915,11 @@ def main():
         return proxy_validate(args.registry)
     if args.command == "routes" and args.routes_command == "apply":
         return routes_apply(args.registry, args.output)
+    if args.command == "project" and args.project_command == "compose":
+        if not args.compose_args:
+            print("A Docker Compose command is required.", file=sys.stderr)
+            return 2
+        return project_compose(args.registry, args.project_id, args.compose_args)
     if args.command == "project":
         return project_lifecycle(
             args.project_command,

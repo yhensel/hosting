@@ -217,6 +217,34 @@ python3 hosting/hostctl.py routes apply
 Verify the frontend and `/api/health` over HTTPS. The browser uses the
 same-origin `/api` path, which the frontend proxies to Symfony.
 
+For subsequent releases, first update the source directory configured by
+`GLORIOUS_MAGRA_SOURCE` and back up the database as described below. From the
+directory containing `hosting/`, use:
+
+```sh
+make -C hosting update PROJECT=glorious-magra
+make -C hosting migrate PROJECT=glorious-magra  # Only when migrations are needed
+make -C hosting status PROJECT=glorious-magra
+make -C hosting logs PROJECT=glorious-magra     # Stop following with Ctrl-C
+```
+
+Set `PROJECT` to any project ID in `projects.json`, for example `bucefalogol`.
+The registry determines the Compose file and project directory. The `migrate`
+target is only for projects with a Symfony `backend` service using Doctrine
+migrations; other projects need their own migration procedure.
+
+`update` rebuilds and starts the project through Docker Compose; it does not
+fetch source changes, run migrations, or apply routes. These Make commands
+avoid the lifecycle command's bind-mount check, which can fail when the
+operator cannot traverse the root-owned secrets directory. Docker must still be
+able to access the secret files. Apply routes separately if the registry
+changes, and verify the frontend and `/api/health` after the release.
+
+The update starts the new version before migrations run and may immediately
+serve traffic. Use this sequence only when the old and new application versions
+and schema changes are compatible during the release; otherwise plan a
+maintenance window and an appropriate migration order.
+
 ### Optional football synchronization
 
 After migrations, set the provider token and both football refresh flags to
